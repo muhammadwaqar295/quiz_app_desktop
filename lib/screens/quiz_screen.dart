@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../constants/app_colors.dart';
+import '../constants/app_gradients.dart';
+import '../services/firebase_service.dart';
 import 'result_screen.dart';
 
 // Quiz Question Model
@@ -27,75 +30,49 @@ class _QuizScreenState extends State<QuizScreen> {
   int _score = 0;
   int? _selectedAnswerIndex;
   bool _answered = false;
+  bool _isLoading = true;
+  List<QuizQuestion> _questions = [];
+  final List<Map<String, dynamic>> _userAnswers = [];
+  final FirebaseService _firebaseService = FirebaseService();
 
-  // Dummy quiz data
-  final List<QuizQuestion> _questions = [
-    QuizQuestion(
-      question: 'Who developed Flutter?',
-      options: ['Google', 'Facebook', 'Apple', 'Microsoft'],
-      correctAnswerIndex: 0,
-    ),
-    QuizQuestion(
-      question: 'Flutter uses which language?',
-      options: ['Kotlin', 'Dart', 'Swift', 'Java'],
-      correctAnswerIndex: 1,
-    ),
-    QuizQuestion(
-      question: 'Which widget is used for layouts in Flutter?',
-      options: ['Container', 'Row', 'Column', 'All of the above'],
-      correctAnswerIndex: 3,
-    ),
-    QuizQuestion(
-      question: 'What is the capital of France?',
-      options: ['London', 'Berlin', 'Paris', 'Madrid'],
-      correctAnswerIndex: 2,
-    ),
-    QuizQuestion(
-      question: 'Which planet is known as the Red Planet?',
-      options: ['Venus', 'Mars', 'Jupiter', 'Saturn'],
-      correctAnswerIndex: 1,
-    ),
-    QuizQuestion(
-      question: 'What is the largest ocean on Earth?',
-      options: [
-        'Atlantic Ocean',
-        'Indian Ocean',
-        'Arctic Ocean',
-        'Pacific Ocean',
-      ],
-      correctAnswerIndex: 3,
-    ),
-    QuizQuestion(
-      question: 'Who painted the Mona Lisa?',
-      options: [
-        'Vincent van Gogh',
-        'Leonardo da Vinci',
-        'Pablo Picasso',
-        'Michelangelo',
-      ],
-      correctAnswerIndex: 1,
-    ),
-    QuizQuestion(
-      question: 'What is the smallest prime number?',
-      options: ['0', '1', '2', '3'],
-      correctAnswerIndex: 2,
-    ),
-    QuizQuestion(
-      question: 'In which year did World War II end?',
-      options: ['1943', '1944', '1945', '1946'],
-      correctAnswerIndex: 2,
-    ),
-    QuizQuestion(
-      question: 'Who wrote "Romeo and Juliet"?',
-      options: [
-        'Charles Dickens',
-        'William Shakespeare',
-        'Mark Twain',
-        'Jane Austen',
-      ],
-      correctAnswerIndex: 1,
-    ),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _loadQuestions();
+  }
+
+  Future<void> _loadQuestions() async {
+    try {
+      final questionsData = await _firebaseService.getAllQuestions();
+      setState(() {
+        _questions = questionsData
+            .map(
+              (q) => QuizQuestion(
+                question: q['question'] ?? 'Question',
+                options: List<String>.from(q['options'] ?? []),
+                correctAnswerIndex: q['correctAnswerIndex'] ?? 0,
+              ),
+            )
+            .toList();
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Error loading questions: $e',
+              style: GoogleFonts.poppins(color: Colors.white),
+            ),
+            backgroundColor: AppColors.primary,
+            behavior: SnackBarBehavior.fixed,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+        setState(() => _isLoading = false);
+      }
+    }
+  }
 
   void _handleAnswer(int selectedIndex) {
     if (_answered) return;
@@ -104,10 +81,17 @@ class _QuizScreenState extends State<QuizScreen> {
       _selectedAnswerIndex = selectedIndex;
       _answered = true;
 
-      if (selectedIndex ==
-          _questions[_currentQuestionIndex].correctAnswerIndex) {
-        _score++;
-      }
+      final isCorrect =
+          selectedIndex == _questions[_currentQuestionIndex].correctAnswerIndex;
+      if (isCorrect) _score++;
+
+      _userAnswers.add({
+        'questionId': _currentQuestionIndex,
+        'question': _questions[_currentQuestionIndex].question,
+        'userAnswer': selectedIndex,
+        'correctAnswer': _questions[_currentQuestionIndex].correctAnswerIndex,
+        'isCorrect': isCorrect,
+      });
     });
 
     // Move to next question or finish quiz
@@ -119,16 +103,42 @@ class _QuizScreenState extends State<QuizScreen> {
           _answered = false;
         });
       } else {
-        // Quiz finished, navigate to result screen
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) =>
-                ResultScreen(score: _score, totalQuestions: _questions.length),
-          ),
-        );
+        _finishQuiz();
       }
     });
+  }
+
+  Future<void> _finishQuiz() async {
+    final user = _firebaseService.getCurrentUser();
+
+    if (user != null) {
+      try {
+        await _firebaseService.saveScore(
+          userId: user.uid,
+          userName: user.email ?? 'User',
+          score: _score,
+          totalQuestions: _questions.length,
+          category: 'General',
+          answers: _userAnswers,
+        );
+      } catch (e) {
+        // Silently continue - score may fail but quiz results still show
+        assert(() {
+          debugPrint('Error saving score: $e');
+          return true;
+        }());
+      }
+    }
+
+    if (mounted) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) =>
+              ResultScreen(score: _score, totalQuestions: _questions.length),
+        ),
+      );
+    }
   }
 
   Color _getOptionColor(int index) {
@@ -149,18 +159,37 @@ class _QuizScreenState extends State<QuizScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return Scaffold(
+        body: Container(
+          decoration: const BoxDecoration(gradient: AppGradients.mainGradient),
+          child: const Center(
+            child: CircularProgressIndicator(color: Colors.white),
+          ),
+        ),
+      );
+    }
+
+    if (_questions.isEmpty) {
+      return Scaffold(
+        body: Container(
+          decoration: const BoxDecoration(gradient: AppGradients.mainGradient),
+          child: const Center(
+            child: Text(
+              'No questions available',
+              style: TextStyle(color: Colors.white, fontSize: 18),
+            ),
+          ),
+        ),
+      );
+    }
+
     final currentQuestion = _questions[_currentQuestionIndex];
     final progress = (_currentQuestionIndex + 1) / _questions.length;
 
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF6366F1), Color(0xFF8B5CF6), Color(0xFFEC4899)],
-          ),
-        ),
+        decoration: const BoxDecoration(gradient: AppGradients.mainGradient),
         child: SafeArea(
           child: Column(
             children: [
@@ -313,11 +342,11 @@ class _QuizScreenState extends State<QuizScreen> {
                 decoration: BoxDecoration(
                   color: _answered
                       ? (isCorrect
-                            ? Colors.green
+                            ? AppColors.success
                             : (isSelected
-                                  ? Colors.red
-                                  : const Color(0xFF6366F1)))
-                      : const Color(0xFF6366F1),
+                                  ? AppColors.error
+                                  : AppColors.primary))
+                      : AppColors.primary,
                   shape: BoxShape.circle,
                 ),
                 child: Center(
@@ -349,8 +378,8 @@ class _QuizScreenState extends State<QuizScreen> {
                     color: _answered
                         ? (isCorrect || isSelected
                               ? Colors.white
-                              : const Color(0xFF1F2937))
-                        : const Color(0xFF1F2937),
+                              : AppColors.darkText)
+                        : AppColors.darkText,
                   ),
                 ),
               ),

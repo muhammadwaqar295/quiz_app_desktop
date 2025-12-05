@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../constants/app_gradients.dart';
+import '../constants/app_colors.dart';
 import 'login_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -50,17 +52,7 @@ class _SplashScreenState extends State<SplashScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFF6366F1), // Indigo
-              Color(0xFF8B5CF6), // Purple
-              Color(0xFFEC4899), // Pink
-            ],
-          ),
-        ),
+        decoration: const BoxDecoration(gradient: AppGradients.mainGradient),
         child: Center(
           child: FadeTransition(
             opacity: _fadeAnimation,
@@ -85,7 +77,7 @@ class _SplashScreenState extends State<SplashScreen>
                   child: const Icon(
                     Icons.quiz,
                     size: 70,
-                    color: Color(0xFF6366F1),
+                    color: AppColors.primary,
                   ),
                 ),
                 const SizedBox(height: 30),

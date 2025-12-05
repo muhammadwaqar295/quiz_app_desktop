@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'home_screen.dart';
+import '../constants/app_colors.dart';
+import '../constants/app_gradients.dart';
+import 'main_navigation_screen.dart';
 import 'quiz_screen.dart';
 
 class ResultScreen extends StatefulWidget {
@@ -68,11 +70,11 @@ class _ResultScreenState extends State<ResultScreen>
     final percentage = (widget.score / widget.totalQuestions) * 100;
 
     if (percentage >= 70) {
-      return Colors.green;
+      return AppColors.success;
     } else if (percentage >= 50) {
-      return Colors.orange;
+      return AppColors.warning;
     } else {
-      return Colors.red;
+      return AppColors.error;
     }
   }
 
@@ -82,22 +84,16 @@ class _ResultScreenState extends State<ResultScreen>
 
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF6366F1), Color(0xFF8B5CF6), Color(0xFFEC4899)],
-          ),
-        ),
+        decoration: const BoxDecoration(gradient: AppGradients.mainGradient),
         child: SafeArea(
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(32.0),
-              child: FadeTransition(
-                opacity: _fadeAnimation,
+          child: FadeTransition(
+            opacity: _fadeAnimation,
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.all(32.0),
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
+                    const SizedBox(height: 20),
                     // Trophy Icon
                     ScaleTransition(
                       scale: _scaleAnimation,
@@ -229,7 +225,7 @@ class _ResultScreenState extends State<ResultScreen>
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.white,
-                          foregroundColor: const Color(0xFF6366F1),
+                          foregroundColor: AppColors.primary,
                           elevation: 8,
                           shadowColor: Colors.black.withOpacity(0.3),
                           shape: RoundedRectangleBorder(
@@ -263,7 +259,8 @@ class _ResultScreenState extends State<ResultScreen>
                           Navigator.pushAndRemoveUntil(
                             context,
                             MaterialPageRoute(
-                              builder: (context) => const HomeScreen(),
+                              builder: (context) =>
+                                  const MainNavigationScreen(),
                             ),
                             (route) => false,
                           );
@@ -291,6 +288,7 @@ class _ResultScreenState extends State<ResultScreen>
                         ),
                       ),
                     ),
+                    const SizedBox(height: 20),
                   ],
                 ),
               ),

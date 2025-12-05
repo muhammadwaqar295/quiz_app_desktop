@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../constants/app_colors.dart';
+import '../constants/app_gradients.dart';
+import '../services/firebase_service.dart';
 
 // Leaderboard Entry Model
 class LeaderboardEntry {
@@ -14,35 +17,33 @@ class LeaderboardEntry {
   });
 }
 
-class LeaderboardScreen extends StatelessWidget {
+class LeaderboardScreen extends StatefulWidget {
   const LeaderboardScreen({super.key});
 
-  // Dummy leaderboard data
-  List<LeaderboardEntry> _getLeaderboardData() {
-    return [
-      LeaderboardEntry(name: 'Alex Johnson', score: 950, rank: 1),
-      LeaderboardEntry(name: 'Sarah Williams', score: 920, rank: 2),
-      LeaderboardEntry(name: 'Michael Chen', score: 890, rank: 3),
-      LeaderboardEntry(name: 'Emma Davis', score: 870, rank: 4),
-      LeaderboardEntry(name: 'James Wilson', score: 850, rank: 5),
-      LeaderboardEntry(name: 'Olivia Brown', score: 830, rank: 6),
-      LeaderboardEntry(name: 'William Taylor', score: 810, rank: 7),
-      LeaderboardEntry(name: 'Sophia Martinez', score: 790, rank: 8),
-      LeaderboardEntry(name: 'Benjamin Lee', score: 770, rank: 9),
-      LeaderboardEntry(name: 'Isabella Garcia', score: 750, rank: 10),
-    ];
+  @override
+  State<LeaderboardScreen> createState() => _LeaderboardScreenState();
+}
+
+class _LeaderboardScreenState extends State<LeaderboardScreen> {
+  final FirebaseService _firebaseService = FirebaseService();
+  late Future<List<Map<String, dynamic>>> _leaderboardFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _leaderboardFuture = _firebaseService.getLeaderboard();
   }
 
   Color _getRankColor(int rank) {
     switch (rank) {
       case 1:
-        return const Color(0xFFFFD700); // Gold
+        return AppColors.gold;
       case 2:
-        return const Color(0xFFC0C0C0); // Silver
+        return AppColors.silver;
       case 3:
-        return const Color(0xFFCD7F32); // Bronze
+        return AppColors.bronze;
       default:
-        return const Color(0xFF6366F1);
+        return AppColors.primary;
     }
   }
 
@@ -61,96 +62,121 @@ class LeaderboardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final leaderboardData = _getLeaderboardData();
-
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF6366F1), Color(0xFF8B5CF6), Color(0xFFEC4899)],
-          ),
-        ),
+        decoration: const BoxDecoration(gradient: AppGradients.mainGradient),
         child: SafeArea(
-          child: Column(
-            children: [
-              // Header
-              Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Row(
+          child: FutureBuilder<List<Map<String, dynamic>>>(
+            future: _leaderboardFuture,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(
+                  child: CircularProgressIndicator(color: Colors.white),
+                );
+              }
+
+              if (snapshot.hasError) {
+                return Center(
+                  child: Text(
+                    'Error loading leaderboard: ${snapshot.error}',
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                );
+              }
+
+              final leaderboardData = snapshot.data ?? [];
+
+              if (leaderboardData.isEmpty) {
+                return Center(
+                  child: Text(
+                    'No leaderboard data available',
+                    style: GoogleFonts.poppins(color: Colors.white),
+                  ),
+                );
+              }
+
+              return SingleChildScrollView(
+                child: Column(
                   children: [
-                    IconButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                      },
-                      icon: const Icon(
-                        Icons.arrow_back,
-                        color: Colors.white,
-                        size: 28,
+                    // Header
+                    Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Row(
+                        children: [
+                          const SizedBox(width: 8),
+                          Text(
+                            'Leaderboard',
+                            style: GoogleFonts.poppins(
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Leaderboard',
-                      style: GoogleFonts.poppins(
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
+
+                    // Top 3 Podium Section
+                    if (leaderboardData.length >= 3)
+                      Container(
+                        padding: const EdgeInsets.all(20),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            // 2nd Place
+                            _buildPodiumItem(leaderboardData[1], height: 110),
+                            // 1st Place
+                            _buildPodiumItem(leaderboardData[0], height: 140),
+                            // 3rd Place
+                            _buildPodiumItem(leaderboardData[2], height: 90),
+                          ],
+                        ),
+                      ),
+
+                    const SizedBox(height: 20),
+
+                    // Rest of Leaderboard
+                    Container(
+                      decoration: const BoxDecoration(
                         color: Colors.white,
+                        borderRadius: BorderRadius.only(
+                          topLeft: Radius.circular(30),
+                          topRight: Radius.circular(30),
+                        ),
+                      ),
+                      child: ListView.builder(
+                        physics: const NeverScrollableScrollPhysics(),
+                        padding: const EdgeInsets.all(20),
+                        shrinkWrap: true,
+                        itemCount: leaderboardData.length > 3
+                            ? leaderboardData.length - 3
+                            : 0,
+                        itemBuilder: (context, index) {
+                          final entry = leaderboardData[index + 3];
+                          return _buildLeaderboardCard(entry);
+                        },
                       ),
                     ),
+                    const SizedBox(height: 20),
                   ],
                 ),
-              ),
-
-              // Top 3 Podium Section
-              Container(
-                padding: const EdgeInsets.all(20),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    // 2nd Place
-                    _buildPodiumItem(leaderboardData[1], height: 110),
-                    // 1st Place
-                    _buildPodiumItem(leaderboardData[0], height: 140),
-                    // 3rd Place
-                    _buildPodiumItem(leaderboardData[2], height: 90),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              // Rest of Leaderboard
-              Expanded(
-                child: Container(
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(30),
-                      topRight: Radius.circular(30),
-                    ),
-                  ),
-                  child: ListView.builder(
-                    padding: const EdgeInsets.all(20),
-                    itemCount: leaderboardData.length - 3,
-                    itemBuilder: (context, index) {
-                      final entry = leaderboardData[index + 3];
-                      return _buildLeaderboardCard(entry);
-                    },
-                  ),
-                ),
-              ),
-            ],
+              );
+            },
           ),
         ),
       ),
     );
   }
 
-  Widget _buildPodiumItem(LeaderboardEntry entry, {required double height}) {
-    final color = _getRankColor(entry.rank);
+  Widget _buildPodiumItem(
+    Map<String, dynamic> entry, {
+    required double height,
+  }) {
+    final rank = entry['rank'] ?? 0;
+    final color = _getRankColor(rank);
+    final name = entry['displayName'] ?? 'Unknown';
+    final score = entry['highestScore'] ?? 0;
 
     return Column(
       children: [
@@ -172,7 +198,7 @@ class LeaderboardScreen extends StatelessWidget {
           ),
           child: Center(
             child: Text(
-              entry.name[0],
+              name.isNotEmpty ? name[0].toUpperCase() : '?',
               style: GoogleFonts.poppins(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
@@ -187,7 +213,7 @@ class LeaderboardScreen extends StatelessWidget {
         SizedBox(
           width: 80,
           child: Text(
-            entry.name.split(' ')[0],
+            name.split(' ').first,
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -202,7 +228,7 @@ class LeaderboardScreen extends StatelessWidget {
 
         // Score
         Text(
-          '${entry.score}',
+          '$score',
           style: GoogleFonts.poppins(
             fontSize: 14,
             fontWeight: FontWeight.bold,
@@ -232,10 +258,10 @@ class LeaderboardScreen extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(_getRankIcon(entry.rank), color: Colors.white, size: 32),
+              Icon(_getRankIcon(rank), color: Colors.white, size: 32),
               const SizedBox(height: 4),
               Text(
-                '#${entry.rank}',
+                '#$rank',
                 style: GoogleFonts.poppins(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -249,7 +275,11 @@ class LeaderboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildLeaderboardCard(LeaderboardEntry entry) {
+  Widget _buildLeaderboardCard(Map<String, dynamic> entry) {
+    final rank = entry['rank'] ?? 0;
+    final name = entry['displayName'] ?? 'Unknown';
+    final score = entry['highestScore'] ?? 0;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -272,16 +302,16 @@ class LeaderboardScreen extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: const Color(0xFF6366F1).withOpacity(0.1),
+              color: AppColors.primary.withOpacity(0.1),
               shape: BoxShape.circle,
             ),
             child: Center(
               child: Text(
-                '#${entry.rank}',
+                '#$rank',
                 style: GoogleFonts.poppins(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: const Color(0xFF6366F1),
+                  color: AppColors.primary,
                 ),
               ),
             ),
@@ -293,16 +323,16 @@ class LeaderboardScreen extends StatelessWidget {
             width: 45,
             height: 45,
             decoration: BoxDecoration(
-              color: const Color(0xFF6366F1).withOpacity(0.1),
+              color: AppColors.primary.withOpacity(0.1),
               shape: BoxShape.circle,
             ),
             child: Center(
               child: Text(
-                entry.name[0],
+                name.isNotEmpty ? name[0].toUpperCase() : '?',
                 style: GoogleFonts.poppins(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: const Color(0xFF6366F1),
+                  color: AppColors.primary,
                 ),
               ),
             ),
@@ -312,11 +342,11 @@ class LeaderboardScreen extends StatelessWidget {
           // Name
           Expanded(
             child: Text(
-              entry.name,
+              name,
               style: GoogleFonts.poppins(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: const Color(0xFF1F2937),
+                color: AppColors.darkText,
               ),
             ),
           ),
@@ -325,11 +355,11 @@ class LeaderboardScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
-              color: const Color(0xFF6366F1),
+              color: AppColors.primary,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
-              '${entry.score}',
+              '$score',
               style: GoogleFonts.poppins(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,

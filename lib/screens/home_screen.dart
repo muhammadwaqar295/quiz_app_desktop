@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../constants/app_colors.dart';
+import '../constants/app_gradients.dart';
 import 'quiz_screen.dart';
-import 'leaderboard_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -19,7 +20,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   void initState() {
     super.initState();
     _controllers = List.generate(
-      3,
+      2,
       (index) => AnimationController(
         duration: Duration(milliseconds: 600 + (index * 100)),
         vsync: this,
@@ -66,17 +67,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF6366F1), Color(0xFF8B5CF6), Color(0xFFEC4899)],
-          ),
-        ),
+        decoration: const BoxDecoration(gradient: AppGradients.mainGradient),
         child: SafeArea(
           child: Column(
             children: [
-              const SizedBox(height: 40),
+              const SizedBox(height: 50),
 
               // App Logo and Title
               Container(
@@ -96,10 +91,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 child: const Icon(
                   Icons.quiz,
                   size: 50,
-                  color: Color(0xFF6366F1),
+                  color: AppColors.primary,
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
 
               Text(
                 'QuizMaster',
@@ -135,7 +130,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         subtitle: 'Test your knowledge now',
                         icon: Icons.play_circle_filled,
                         color: Colors.white,
-                        textColor: const Color(0xFF6366F1),
+                        textColor: AppColors.primary,
                         onTap: () {
                           Navigator.push(
                             context,
@@ -155,40 +150,22 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         subtitle: 'Choose your favorite topic',
                         icon: Icons.category,
                         color: Colors.white,
-                        textColor: const Color(0xFF8B5CF6),
+                        textColor: AppColors.secondary,
                         onTap: () {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(
                                 'Categories feature coming soon!',
-                                style: GoogleFonts.poppins(),
+                                style: GoogleFonts.poppins(color: Colors.white),
                               ),
-                              backgroundColor: const Color(0xFF8B5CF6),
-                              behavior: SnackBarBehavior.floating,
+                              backgroundColor: AppColors.primary,
+                              behavior: SnackBarBehavior.fixed,
+                              duration: const Duration(seconds: 2),
                             ),
                           );
                         },
                       ),
                       const SizedBox(height: 20),
-
-                      // Leaderboard Card
-                      _buildAnimatedCard(
-                        context: context,
-                        index: 2,
-                        title: 'Leaderboard',
-                        subtitle: 'See top performers',
-                        icon: Icons.leaderboard,
-                        color: Colors.white,
-                        textColor: const Color(0xFFEC4899),
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const LeaderboardScreen(),
-                            ),
-                          );
-                        },
-                      ),
                     ],
                   ),
                 ),
@@ -263,6 +240,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                               fontWeight: FontWeight.bold,
                               color: textColor,
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 4),
                           Text(
@@ -271,6 +250,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                               fontSize: 14,
                               color: textColor.withOpacity(0.7),
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
