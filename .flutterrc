@@ -1,0 +1,2 @@
+[windows]
+cmake_generator = "Visual Studio 18 2025"

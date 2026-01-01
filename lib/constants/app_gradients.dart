@@ -1,35 +1,90 @@
 import 'package:flutter/material.dart';
 
-/// Application gradient constants
+/// Application gradient constants - Premium Dark Luxury Gradients
 class AppGradients {
-  // Main Gradient - Light, modern, and unique
+  // ============ BUTTON GRADIENTS - Soft, Elegant ============
+  // Primary button gradient (Royal Blue)
+  static const LinearGradient primaryButtonGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [
+      Color(0xFF1E3A8A), // Deep Royal Blue
+      Color(0xFF2563EB), // Medium Royal Blue
+    ],
+  );
+
+  // Accent button gradient (Gold - for highlights)
+  static const LinearGradient accentButtonGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [
+      Color(0xFFD4AF37), // Gold
+      Color(0xFFE5C158), // Light Gold
+    ],
+  );
+
+  // Secondary button gradient (Teal)
+  static const LinearGradient secondaryButtonGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [
+      Color(0xFF14B8A6), // Muted Teal
+      Color(0xFF2DD4BF), // Light Teal
+    ],
+  );
+
+  // ============ CARD GRADIENTS - Glassmorphism Effect ============
+  // Subtle gradient with depth for premium cards
+  static const LinearGradient cardGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [
+      Color(0xFF1A1F2E), // Base surface
+      Color(0xFF242D3D), // Slightly lighter
+    ],
+    stops: [0.0, 1.0],
+  );
+
+  // Accent-tinted card gradient (subtle teal)
+  static const LinearGradient accentCardGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [
+      Color(0xFF1A1F2E), // Base
+      Color(0xFF1F2E3E), // Teal tint
+    ],
+    stops: [0.0, 1.0],
+  );
+
+  // Gold accent glow (for ranking/score highlights)
+  static const LinearGradient goldGlowGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [
+      Color(0xFFD4AF37), // Gold
+      Color(0xFFA0860F), // Dark Gold
+    ],
+  );
+
+  // ============ BACKGROUND GRADIENTS ============
+  // Main app background (subtle dark gradient)
   static const LinearGradient mainGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [
-      Color(0xFFF0E6FF), // Light lavender
-      Color(0xFFE8D5FF), // Light purple
-      Color(0xFFD9CCFF), // Light violet
-      Color(0xFFE6F0FF), // Light blue tint
+      Color(0xFF0F1419), // Deep Charcoal
+      Color(0xFF141B26), // Slightly lighter charcoal
     ],
-    stops: [0.0, 0.3, 0.6, 1.0],
+    stops: [0.0, 1.0],
   );
 
-  // Alternative light gradient for variations
-  static const LinearGradient lightGradient = LinearGradient(
-    begin: Alignment.topRight,
-    end: Alignment.bottomLeft,
+  // Overlay gradient for depth
+  static const LinearGradient overlayGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
     colors: [
-      Color(0xFFFFF5E6), // Light peach
-      Color(0xFFFFEFD9), // Light cream
-      Color(0xFFF0E6FF), // Light lavender
+      Color(0x00000000), // Transparent
+      Color(0x1A000000), // Subtle dark overlay
     ],
-  );
-
-  // Box Gradient (if needed for variations)
-  static const LinearGradient primaryGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFFF0E6FF), Color(0xFFE8D5FF)],
   );
 }

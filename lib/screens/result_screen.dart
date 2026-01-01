@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import '../constants/app_colors.dart';
-import '../constants/app_gradients.dart';
+import '../constants/design_system.dart';
+
 import 'main_navigation_screen.dart';
 import 'quiz_screen.dart';
 
@@ -70,11 +69,11 @@ class _ResultScreenState extends State<ResultScreen>
     final percentage = (widget.score / widget.totalQuestions) * 100;
 
     if (percentage >= 70) {
-      return AppColors.success;
+      return AppDesign.accentGreen;
     } else if (percentage >= 50) {
-      return AppColors.warning;
+      return AppDesign.accentAmber;
     } else {
-      return AppColors.error;
+      return AppDesign.accentAmber;
     }
   }
 
@@ -83,213 +82,198 @@ class _ResultScreenState extends State<ResultScreen>
     final percentage = ((widget.score / widget.totalQuestions) * 100).toInt();
 
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(gradient: AppGradients.mainGradient),
-        child: SafeArea(
-          child: FadeTransition(
-            opacity: _fadeAnimation,
-            child: SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.all(32.0),
-                child: Column(
-                  children: [
-                    const SizedBox(height: 20),
-                    // Trophy Icon
-                    ScaleTransition(
-                      scale: _scaleAnimation,
-                      child: Container(
-                        width: 120,
-                        height: 120,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.3),
-                              blurRadius: 20,
-                              offset: const Offset(0, 10),
+      backgroundColor: AppDesign.bgPrimary,
+      body: SafeArea(
+        child: FadeTransition(
+          opacity: _fadeAnimation,
+          child: SingleChildScrollView(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1200),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: AppDesign.spacingXl,
+                    vertical: AppDesign.spacingXxl,
+                  ),
+                  child: Column(
+                    children: [
+                      const SizedBox(height: AppDesign.spacingLg),
+                      // Trophy Icon
+                      ScaleTransition(
+                        scale: _scaleAnimation,
+                        child: Container(
+                          width: 100,
+                          height: 100,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            boxShadow: [...AppDesign.shadowMd],
+                          ),
+                          child: Icon(
+                            Icons.emoji_events,
+                            size: 56,
+                            color: _getScoreColor(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+
+                      // Performance Message
+                      Text(
+                        _getPerformanceMessage(),
+                        style: AppDesign.heading2.copyWith(color: Colors.white),
+                      ),
+                      const SizedBox(height: 24),
+
+                      // Score Card
+                      Container(
+                        padding: EdgeInsets.all(AppDesign.spacingXl),
+                        decoration: AppDesign.cardDecoration(),
+                        child: Column(
+                          children: [
+                            Text(
+                              'Your Score',
+                              style: AppDesign.label.copyWith(
+                                color: AppDesign.textGrey,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+
+                            // Large Score Display
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  '${widget.score}',
+                                  style: AppDesign.heading1.copyWith(
+                                    color: _getScoreColor(),
+                                    height: 1,
+                                  ),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 6.0),
+                                  child: Text(
+                                    '/${widget.totalQuestions}',
+                                    style: AppDesign.heading3.copyWith(
+                                      color: AppDesign.textGrey,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+
+                            // Percentage
+                            Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: AppDesign.spacingLg,
+                                vertical: AppDesign.spacingSm,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _getScoreColor().withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(
+                                  AppDesign.radiusXl,
+                                ),
+                              ),
+                              child: Text(
+                                '$percentage% Correct',
+                                style: AppDesign.label.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: _getScoreColor(),
+                                ),
+                              ),
                             ),
                           ],
                         ),
-                        child: Icon(
-                          Icons.emoji_events,
-                          size: 70,
-                          color: _getScoreColor(),
-                        ),
                       ),
-                    ),
-                    const SizedBox(height: 40),
+                      const SizedBox(height: 28),
 
-                    // Performance Message
-                    Text(
-                      _getPerformanceMessage(),
-                      style: GoogleFonts.poppins(
-                        fontSize: 32,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 40),
-
-                    // Score Card
-                    Container(
-                      padding: const EdgeInsets.all(32),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(25),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.2),
-                            blurRadius: 20,
-                            offset: const Offset(0, 10),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        children: [
-                          Text(
-                            'Your Score',
-                            style: GoogleFonts.poppins(
-                              fontSize: 20,
-                              color: const Color(0xFF6B7280),
-                              fontWeight: FontWeight.w500,
+                      // Retry Button
+                      SizedBox(
+                        width: double.infinity,
+                        height: 40,
+                        child: ElevatedButton(
+                          onPressed: () {
+                            Navigator.pushReplacement(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const QuizScreen(),
+                              ),
+                            );
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: AppDesign.accentCyan,
+                            elevation: 4,
+                            shadowColor: Colors.black.withOpacity(0.2),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppDesign.radiusMd,
+                              ),
                             ),
                           ),
-                          const SizedBox(height: 20),
-
-                          // Large Score Display
-                          Row(
+                          child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
+                              const Icon(Icons.refresh, size: 18),
+                              const SizedBox(width: 8),
                               Text(
-                                '${widget.score}',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 72,
+                                'Try Again',
+                                style: AppDesign.label.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: _getScoreColor(),
-                                  height: 1,
-                                ),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 12.0),
-                                child: Text(
-                                  '/${widget.totalQuestions}',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 32,
-                                    fontWeight: FontWeight.w600,
-                                    color: const Color(0xFF9CA3AF),
-                                  ),
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 20),
-
-                          // Percentage
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 24,
-                              vertical: 12,
-                            ),
-                            decoration: BoxDecoration(
-                              color: _getScoreColor().withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              '$percentage% Correct',
-                              style: GoogleFonts.poppins(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w600,
-                                color: _getScoreColor(),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 50),
-
-                    // Retry Button
-                    SizedBox(
-                      width: double.infinity,
-                      height: 60,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.pushReplacement(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const QuizScreen(),
-                            ),
-                          );
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: AppColors.primary,
-                          elevation: 8,
-                          shadowColor: Colors.black.withOpacity(0.3),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(15),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.refresh, size: 24),
-                            const SizedBox(width: 10),
-                            Text(
-                              'Try Again',
-                              style: GoogleFonts.poppins(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 16),
+                      const SizedBox(height: 12),
 
-                    // Home Button
-                    SizedBox(
-                      width: double.infinity,
-                      height: 60,
-                      child: OutlinedButton(
-                        onPressed: () {
-                          Navigator.pushAndRemoveUntil(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) =>
-                                  const MainNavigationScreen(),
+                      // Home Button
+                      SizedBox(
+                        width: double.infinity,
+                        height: 40,
+                        child: OutlinedButton(
+                          onPressed: () {
+                            Navigator.pushAndRemoveUntil(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    const MainNavigationScreen(),
+                              ),
+                              (route) => false,
+                            );
+                          },
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            side: const BorderSide(
+                              color: Colors.white,
+                              width: 1.5,
                             ),
-                            (route) => false,
-                          );
-                        },
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          side: const BorderSide(color: Colors.white, width: 2),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(15),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.home, size: 18),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Back to Home',
+                                style: AppDesign.label.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.home, size: 24),
-                            const SizedBox(width: 10),
-                            Text(
-                              'Back to Home',
-                              style: GoogleFonts.poppins(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
                       ),
-                    ),
-                    const SizedBox(height: 20),
-                  ],
+                      const SizedBox(height: AppDesign.spacingXxl),
+                    ],
+                  ),
                 ),
               ),
             ),

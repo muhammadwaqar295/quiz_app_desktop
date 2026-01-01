@@ -187,6 +187,16 @@ Win32Window::MessageHandler(HWND hwnd,
       }
       return 0;
 
+    case WM_GETMINMAXINFO: {
+      // Set minimum and maximum window sizes for desktop
+      auto min_max_info = reinterpret_cast<MINMAXINFO*>(lparam);
+      min_max_info->ptMinTrackSize.x = 800;   // Minimum width
+      min_max_info->ptMinTrackSize.y = 600;   // Minimum height
+      min_max_info->ptMaxTrackSize.x = 2560;  // Maximum width
+      min_max_info->ptMaxTrackSize.y = 1600;  // Maximum height
+      return 0;
+    }
+
     case WM_DPICHANGED: {
       auto newRectSize = reinterpret_cast<RECT*>(lparam);
       LONG newWidth = newRectSize->right - newRectSize->left;

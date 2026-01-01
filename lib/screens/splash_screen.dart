@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import '../constants/app_gradients.dart';
-import '../constants/app_colors.dart';
+import '../constants/design_system.dart';
 import 'login_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -52,7 +50,7 @@ class _SplashScreenState extends State<SplashScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(gradient: AppGradients.mainGradient),
+        decoration: BoxDecoration(gradient: AppDesign.cyanGradient),
         child: Center(
           child: FadeTransition(
             opacity: _fadeAnimation,
@@ -61,43 +59,33 @@ class _SplashScreenState extends State<SplashScreen>
               children: [
                 // App Logo Icon
                 Container(
-                  width: 120,
-                  height: 120,
+                  width: 110,
+                  height: 110,
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(30),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.3),
-                        blurRadius: 20,
-                        offset: const Offset(0, 10),
-                      ),
-                    ],
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [...AppDesign.shadowLg],
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.quiz,
-                    size: 70,
-                    color: AppColors.primary,
+                    size: 56,
+                    color: AppDesign.accentCyan,
                   ),
                 ),
-                const SizedBox(height: 30),
+                const SizedBox(height: 24),
                 // App Name
                 Text(
                   'QuizMaster',
-                  style: GoogleFonts.poppins(
-                    fontSize: 42,
-                    fontWeight: FontWeight.bold,
+                  style: AppDesign.heading1.copyWith(
                     color: Colors.white,
-                    letterSpacing: 1.5,
+                    letterSpacing: 0.5,
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 Text(
                   'Test Your Knowledge',
-                  style: GoogleFonts.poppins(
-                    fontSize: 16,
-                    color: Colors.white.withOpacity(0.9),
-                    letterSpacing: 1.2,
+                  style: AppDesign.bodyRegular.copyWith(
+                    color: Colors.white.withOpacity(0.85),
                   ),
                 ),
               ],

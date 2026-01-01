@@ -1,22 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import '../constants/app_colors.dart';
-import '../constants/app_gradients.dart';
-import '../services/firebase_service.dart';
+import 'package:flutter/services.dart';
+import '../constants/design_system.dart';
+
+import '../core/models/quiz_question.dart';
+import '../core/models/score.dart';
+import '../core/repositories/service_locator.dart';
+import '../utils/responsive.dart';
+import '../widgets/keyboard_handler.dart';
+
 import 'result_screen.dart';
-
-// Quiz Question Model
-class QuizQuestion {
-  final String question;
-  final List<String> options;
-  final int correctAnswerIndex;
-
-  QuizQuestion({
-    required this.question,
-    required this.options,
-    required this.correctAnswerIndex,
-  });
-}
 
 class QuizScreen extends StatefulWidget {
   const QuizScreen({super.key});
@@ -25,7 +17,7 @@ class QuizScreen extends StatefulWidget {
   State<QuizScreen> createState() => _QuizScreenState();
 }
 
-class _QuizScreenState extends State<QuizScreen> {
+class _QuizScreenState extends State<QuizScreen> with KeyboardHandlerMixin {
   int _currentQuestionIndex = 0;
   int _score = 0;
   int? _selectedAnswerIndex;
@@ -33,27 +25,26 @@ class _QuizScreenState extends State<QuizScreen> {
   bool _isLoading = true;
   List<QuizQuestion> _questions = [];
   final List<Map<String, dynamic>> _userAnswers = [];
-  final FirebaseService _firebaseService = FirebaseService();
+  late FocusNode _focusNode;
 
   @override
   void initState() {
     super.initState();
+    _focusNode = FocusNode();
     _loadQuestions();
+  }
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
   }
 
   Future<void> _loadQuestions() async {
     try {
-      final questionsData = await _firebaseService.getAllQuestions();
+      final questionsData = await quizRepository.getAllQuestions();
       setState(() {
-        _questions = questionsData
-            .map(
-              (q) => QuizQuestion(
-                question: q['question'] ?? 'Question',
-                options: List<String>.from(q['options'] ?? []),
-                correctAnswerIndex: q['correctAnswerIndex'] ?? 0,
-              ),
-            )
-            .toList();
+        _questions = questionsData;
         _isLoading = false;
       });
     } catch (e) {
@@ -62,9 +53,9 @@ class _QuizScreenState extends State<QuizScreen> {
           SnackBar(
             content: Text(
               'Error loading questions: $e',
-              style: GoogleFonts.poppins(color: Colors.white),
+              style: AppDesign.label,
             ),
-            backgroundColor: AppColors.primary,
+            backgroundColor: AppDesign.accentCyan,
             behavior: SnackBarBehavior.fixed,
             duration: const Duration(seconds: 3),
           ),
@@ -109,18 +100,20 @@ class _QuizScreenState extends State<QuizScreen> {
   }
 
   Future<void> _finishQuiz() async {
-    final user = _firebaseService.getCurrentUser();
+    final currentUser = authRepository.getCurrentUser();
 
-    if (user != null) {
+    if (currentUser != null) {
       try {
-        await _firebaseService.saveScore(
-          userId: user.uid,
-          userName: user.email ?? 'User',
+        final score = QuizScore(
+          id: 'score_${DateTime.now().millisecondsSinceEpoch}',
+          userId: currentUser.uid,
+          userName: currentUser.email,
           score: _score,
           totalQuestions: _questions.length,
           category: 'General',
           answers: _userAnswers,
         );
+        await scoreRepository.saveScore(score);
       } catch (e) {
         // Silently continue - score may fail but quiz results still show
         assert(() {
@@ -161,24 +154,20 @@ class _QuizScreenState extends State<QuizScreen> {
   Widget build(BuildContext context) {
     if (_isLoading) {
       return Scaffold(
-        body: Container(
-          decoration: const BoxDecoration(gradient: AppGradients.mainGradient),
-          child: const Center(
-            child: CircularProgressIndicator(color: Colors.white),
-          ),
+        backgroundColor: AppDesign.bgPrimary,
+        body: const Center(
+          child: CircularProgressIndicator(color: Colors.white),
         ),
       );
     }
 
     if (_questions.isEmpty) {
       return Scaffold(
-        body: Container(
-          decoration: const BoxDecoration(gradient: AppGradients.mainGradient),
-          child: const Center(
-            child: Text(
-              'No questions available',
-              style: TextStyle(color: Colors.white, fontSize: 18),
-            ),
+        backgroundColor: AppDesign.bgPrimary,
+        body: const Center(
+          child: Text(
+            'No questions available',
+            style: TextStyle(color: Colors.black54, fontSize: 18),
           ),
         ),
       );
@@ -186,123 +175,230 @@ class _QuizScreenState extends State<QuizScreen> {
 
     final currentQuestion = _questions[_currentQuestionIndex];
     final progress = (_currentQuestionIndex + 1) / _questions.length;
+    final isDesktop = ResponsiveHelper.isDesktop(context);
+    final padding = isDesktop
+        ? EdgeInsets.symmetric(
+            horizontal: AppDesign.spacingXl,
+            vertical: AppDesign.spacingLg,
+          )
+        : ResponsiveHelper.getResponsivePadding(context);
+    final maxWidth = isDesktop ? 800.0 : double.infinity;
 
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(gradient: AppGradients.mainGradient),
-        child: SafeArea(
-          child: Column(
-            children: [
-              // Progress Bar
-              Padding(
-                padding: const EdgeInsets.all(16.0),
+    return KeyboardNavigationHandler(
+      onEscape: () {
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Exit Quiz?'),
+            content: const Text('Are you sure you want to exit the quiz?'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  Navigator.pop(context);
+                },
+                child: const Text('Exit'),
+              ),
+            ],
+          ),
+        );
+      },
+      child: Focus(
+        focusNode: _focusNode,
+        onKey: (node, event) {
+          if (event.isKeyPressed(LogicalKeyboardKey.arrowRight) ||
+              event.isKeyPressed(LogicalKeyboardKey.arrowDown)) {
+            if (_answered && _currentQuestionIndex < _questions.length - 1) {
+              _handleNextQuestion();
+            }
+            return KeyEventResult.handled;
+          }
+          if (event.isKeyPressed(LogicalKeyboardKey.arrowLeft) ||
+              event.isKeyPressed(LogicalKeyboardKey.arrowUp)) {
+            if (_currentQuestionIndex > 0) {
+              // Go to previous question (optional feature)
+            }
+            return KeyEventResult.handled;
+          }
+          // Number keys 1-4 to select answers
+          if (!_answered) {
+            final keyboardKeys = [
+              LogicalKeyboardKey.digit1,
+              LogicalKeyboardKey.digit2,
+              LogicalKeyboardKey.digit3,
+              LogicalKeyboardKey.digit4,
+            ];
+            for (
+              int i = 0;
+              i < currentQuestion.options.length && i < keyboardKeys.length;
+              i++
+            ) {
+              if (event.isKeyPressed(keyboardKeys[i])) {
+                _handleAnswer(i);
+                return KeyEventResult.handled;
+              }
+            }
+          }
+          return KeyEventResult.ignored;
+        },
+        child: Scaffold(
+          backgroundColor: AppDesign.bgPrimary,
+          body: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxWidth),
                 child: Column(
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Question ${_currentQuestionIndex + 1}/${_questions.length}',
-                          style: GoogleFonts.poppins(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
+                    // Progress Bar
+                    Padding(
+                      padding: padding,
+                      child: Column(
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Q${_currentQuestionIndex + 1}/${_questions.length}',
+                                style: AppDesign.label.copyWith(
+                                  color: AppDesign.accentCyan,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              Text(
+                                'Score: $_score',
+                                style: AppDesign.label.copyWith(
+                                  color: AppDesign.accentCyan,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                        Text(
-                          'Score: $_score',
-                          style: GoogleFonts.poppins(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
+                          const SizedBox(height: 8),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: LinearProgressIndicator(
+                              value: progress,
+                              backgroundColor: Colors.white.withOpacity(0.3),
+                              valueColor: const AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
+                              minHeight: 6,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 12),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: LinearProgressIndicator(
-                        value: progress,
-                        backgroundColor: Colors.white.withOpacity(0.3),
-                        valueColor: const AlwaysStoppedAnimation<Color>(
-                          Colors.white,
+                    // Question Card
+                    Expanded(
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 1200),
+                          child: Padding(
+                            padding: padding,
+                            child: Column(
+                              children: [
+                                SizedBox(height: isDesktop ? 16 : 24),
+
+                                // Question Container
+                                Container(
+                                  width: double.infinity,
+                                  padding: EdgeInsets.all(AppDesign.spacingLg),
+                                  decoration: AppDesign.cardDecoration(),
+                                  child: Text(
+                                    currentQuestion.question,
+                                    textAlign: TextAlign.center,
+                                    style: AppDesign.heading3.copyWith(
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ),
+
+                                SizedBox(height: isDesktop ? 18 : 32),
+
+                                // Options - Desktop Grid or Mobile List
+                                Expanded(
+                                  child: isDesktop
+                                      ? GridView.builder(
+                                          gridDelegate:
+                                              const SliverGridDelegateWithFixedCrossAxisCount(
+                                                crossAxisCount: 2,
+                                                childAspectRatio: 2.4,
+                                                crossAxisSpacing: 12,
+                                                mainAxisSpacing: 12,
+                                              ),
+                                          itemCount:
+                                              currentQuestion.options.length,
+                                          itemBuilder: (context, index) {
+                                            return _buildOptionButton(
+                                              option: currentQuestion
+                                                  .options[index],
+                                              index: index,
+                                              optionLetter: String.fromCharCode(
+                                                65 + index,
+                                              ),
+                                              isDesktop: isDesktop,
+                                            );
+                                          },
+                                        )
+                                      : ListView.builder(
+                                          itemCount:
+                                              currentQuestion.options.length,
+                                          itemBuilder: (context, index) {
+                                            return Padding(
+                                              padding: const EdgeInsets.only(
+                                                bottom: 12,
+                                              ),
+                                              child: _buildOptionButton(
+                                                option: currentQuestion
+                                                    .options[index],
+                                                index: index,
+                                                optionLetter:
+                                                    String.fromCharCode(
+                                                      65 + index,
+                                                    ),
+                                                isDesktop: isDesktop,
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                        minHeight: 8,
                       ),
                     ),
                   ],
                 ),
               ),
-
-              // Question Card
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.all(20.0),
-                  child: Column(
-                    children: [
-                      const SizedBox(height: 20),
-
-                      // Question Container
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(24),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.2),
-                              blurRadius: 20,
-                              offset: const Offset(0, 10),
-                            ),
-                          ],
-                        ),
-                        child: Text(
-                          currentQuestion.question,
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.poppins(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFF1F2937),
-                            height: 1.4,
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(height: 40),
-
-                      // Options
-                      Expanded(
-                        child: ListView.builder(
-                          itemCount: currentQuestion.options.length,
-                          itemBuilder: (context, index) {
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 16.0),
-                              child: _buildOptionButton(
-                                option: currentQuestion.options[index],
-                                index: index,
-                                optionLetter: String.fromCharCode(65 + index),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
 
+  void _handleNextQuestion() {
+    if (_currentQuestionIndex < _questions.length - 1) {
+      setState(() {
+        _currentQuestionIndex++;
+        _selectedAnswerIndex = null;
+        _answered = false;
+      });
+    } else {
+      _finishQuiz();
+    }
+  }
+
   Widget _buildOptionButton({
     required String option,
     required int index,
     required String optionLetter,
+    bool isDesktop = false,
   }) {
     final isSelected = _selectedAnswerIndex == index;
     final color = _getOptionColor(index);
@@ -313,40 +409,36 @@ class _QuizScreenState extends State<QuizScreen> {
       color: Colors.transparent,
       child: InkWell(
         onTap: () => _handleAnswer(index),
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(10),
         child: Container(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             color: color,
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(AppDesign.radiusMd),
             border: Border.all(
               color: isSelected
-                  ? (_answered && isCorrect ? Colors.green : Colors.red)
+                  ? (_answered && isCorrect
+                        ? AppDesign.accentGreen
+                        : AppDesign.accentAmber)
                   : Colors.white.withOpacity(0.3),
-              width: isSelected ? 3 : 1,
+              width: isSelected ? 2.5 : 1,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.15),
-                blurRadius: 10,
-                offset: const Offset(0, 5),
-              ),
-            ],
+            boxShadow: [...AppDesign.shadowMd],
           ),
           child: Row(
             children: [
               // Option Letter Circle
               Container(
-                width: 40,
-                height: 40,
+                width: 36,
+                height: 36,
                 decoration: BoxDecoration(
                   color: _answered
                       ? (isCorrect
-                            ? AppColors.success
+                            ? AppDesign.accentGreen
                             : (isSelected
-                                  ? AppColors.error
-                                  : AppColors.primary))
-                      : AppColors.primary,
+                                  ? AppDesign.accentAmber
+                                  : AppDesign.accentCyan))
+                      : AppDesign.accentCyan,
                   shape: BoxShape.circle,
                 ),
                 child: Center(
@@ -354,32 +446,30 @@ class _QuizScreenState extends State<QuizScreen> {
                       ? Icon(
                           isCorrect ? Icons.check : Icons.close,
                           color: Colors.white,
-                          size: 24,
+                          size: 20,
                         )
                       : Text(
                           optionLetter,
-                          style: GoogleFonts.poppins(
-                            fontSize: 18,
+                          style: AppDesign.label.copyWith(
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
                           ),
                         ),
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 12),
 
               // Option Text
               Expanded(
                 child: Text(
                   option,
-                  style: GoogleFonts.poppins(
-                    fontSize: 16,
+                  style: AppDesign.bodySmall.copyWith(
                     fontWeight: FontWeight.w500,
                     color: _answered
                         ? (isCorrect || isSelected
                               ? Colors.white
-                              : AppColors.darkText)
-                        : AppColors.darkText,
+                              : AppDesign.textMuted)
+                        : AppDesign.textMuted,
                   ),
                 ),
               ),

@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import '../constants/app_colors.dart';
-import '../constants/app_gradients.dart';
-import '../services/firebase_service.dart';
+import '../constants/design_system.dart';
+import '../core/repositories/service_locator.dart';
 
 // Leaderboard Entry Model
 class LeaderboardEntry {
@@ -25,25 +23,39 @@ class LeaderboardScreen extends StatefulWidget {
 }
 
 class _LeaderboardScreenState extends State<LeaderboardScreen> {
-  final FirebaseService _firebaseService = FirebaseService();
   late Future<List<Map<String, dynamic>>> _leaderboardFuture;
 
   @override
   void initState() {
     super.initState();
-    _leaderboardFuture = _firebaseService.getLeaderboard();
+    _leaderboardFuture = getTopScores();
+  }
+
+  Future<List<Map<String, dynamic>>> getTopScores() async {
+    final scores = await scoreRepository.getTopScores(limit: 100);
+    return scores
+        .asMap()
+        .entries
+        .map(
+          (entry) => {
+            'rank': entry.key + 1,
+            'name': 'User ${entry.key + 1}',
+            'score': entry.value.score,
+          },
+        )
+        .toList();
   }
 
   Color _getRankColor(int rank) {
     switch (rank) {
       case 1:
-        return AppColors.gold;
+        return AppDesign.accentGreen; // Gold → Green
       case 2:
-        return AppColors.silver;
+        return AppDesign.accentCyan; // Silver → Cyan
       case 3:
-        return AppColors.bronze;
+        return AppDesign.accentAmber; // Bronze → Amber
       default:
-        return AppColors.primary;
+        return AppDesign.accentCyan;
     }
   }
 
@@ -63,106 +75,209 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(gradient: AppGradients.mainGradient),
-        child: SafeArea(
-          child: FutureBuilder<List<Map<String, dynamic>>>(
-            future: _leaderboardFuture,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(
-                  child: CircularProgressIndicator(color: Colors.white),
-                );
-              }
+      backgroundColor: AppDesign.bgPrimary,
+      appBar: AppBar(
+        title: const Text('Leaderboard'),
+        elevation: 0,
+        backgroundColor: AppDesign.bgPrimary,
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1200),
+            child: FutureBuilder<List<Map<String, dynamic>>>(
+              future: _leaderboardFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
 
-              if (snapshot.hasError) {
-                return Center(
-                  child: Text(
-                    'Error loading leaderboard: ${snapshot.error}',
-                    style: const TextStyle(color: Colors.white),
-                  ),
-                );
-              }
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.error_outline,
+                          size: 48,
+                          color: AppDesign.accentAmber,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Error loading leaderboard',
+                          style: AppDesign.heading2,
+                        ),
+                      ],
+                    ),
+                  );
+                }
 
-              final leaderboardData = snapshot.data ?? [];
+                final leaderboardData = snapshot.data ?? [];
 
-              if (leaderboardData.isEmpty) {
-                return Center(
-                  child: Text(
-                    'No leaderboard data available',
-                    style: GoogleFonts.poppins(color: Colors.white),
-                  ),
-                );
-              }
+                if (leaderboardData.isEmpty) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.leaderboard_outlined,
+                          size: 48,
+                          color: AppDesign.textGrey,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'No leaderboard data yet',
+                          style: AppDesign.heading3.copyWith(
+                            color: AppDesign.textGrey,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }
 
-              return SingleChildScrollView(
-                child: Column(
-                  children: [
-                    // Header
-                    Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Row(
-                        children: [
-                          const SizedBox(width: 8),
-                          Text(
-                            'Leaderboard',
-                            style: GoogleFonts.poppins(
-                              fontSize: 28,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                return SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      // Top 3 Podium Section
+                      if (leaderboardData.length >= 3)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 500),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceEvenly,
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  // 2nd Place
+                                  _buildPodiumItem(
+                                    leaderboardData[1],
+                                    height: 100,
+                                  ),
+                                  // 1st Place (Tallest)
+                                  _buildPodiumItem(
+                                    leaderboardData[0],
+                                    height: 140,
+                                  ),
+                                  // 3rd Place
+                                  _buildPodiumItem(
+                                    leaderboardData[2],
+                                    height: 80,
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                        ],
-                      ),
-                    ),
+                        ),
 
-                    // Top 3 Podium Section
-                    if (leaderboardData.length >= 3)
-                      Container(
-                        padding: const EdgeInsets.all(20),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            // 2nd Place
-                            _buildPodiumItem(leaderboardData[1], height: 110),
-                            // 1st Place
-                            _buildPodiumItem(leaderboardData[0], height: 140),
-                            // 3rd Place
-                            _buildPodiumItem(leaderboardData[2], height: 90),
-                          ],
+                      const SizedBox(height: AppDesign.spacingSm),
+
+                      // Rest of Leaderboard - Table View
+                      Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 700),
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: AppDesign.spacingLg,
+                              vertical: AppDesign.spacingMd,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                // Table Header
+                                Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: AppDesign.spacingMd,
+                                    vertical: AppDesign.spacingMd,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppDesign.bgSecondary,
+                                    borderRadius: const BorderRadius.only(
+                                      topLeft: Radius.circular(
+                                        AppDesign.radiusSm,
+                                      ),
+                                      topRight: Radius.circular(
+                                        AppDesign.radiusSm,
+                                      ),
+                                    ),
+                                    border: Border(
+                                      bottom: BorderSide(
+                                        color: AppDesign.accentCyan.withOpacity(
+                                          0.2,
+                                        ),
+                                        width: 1,
+                                      ),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      SizedBox(
+                                        width: 50,
+                                        child: Text(
+                                          'Rank',
+                                          style: AppDesign.label.copyWith(
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text(
+                                          'Player',
+                                          style: AppDesign.label.copyWith(
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ),
+                                      SizedBox(
+                                        width: 80,
+                                        child: Align(
+                                          alignment: Alignment.centerRight,
+                                          child: Text(
+                                            'Score',
+                                            style: AppDesign.label.copyWith(
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+
+                                // Table Rows
+                                ...List.generate(
+                                  leaderboardData.length > 3
+                                      ? leaderboardData.length - 3
+                                      : 0,
+                                  (index) {
+                                    final entry = leaderboardData[index + 3];
+                                    final isLast =
+                                        (index + 3) ==
+                                        (leaderboardData.length - 1);
+                                    return _buildLeaderboardRow(
+                                      entry,
+                                      isLast: isLast,
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
 
-                    const SizedBox(height: 20),
-
-                    // Rest of Leaderboard
-                    Container(
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.only(
-                          topLeft: Radius.circular(30),
-                          topRight: Radius.circular(30),
-                        ),
-                      ),
-                      child: ListView.builder(
-                        physics: const NeverScrollableScrollPhysics(),
-                        padding: const EdgeInsets.all(20),
-                        shrinkWrap: true,
-                        itemCount: leaderboardData.length > 3
-                            ? leaderboardData.length - 3
-                            : 0,
-                        itemBuilder: (context, index) {
-                          final entry = leaderboardData[index + 3];
-                          return _buildLeaderboardCard(entry);
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                  ],
-                ),
-              );
-            },
+                      const SizedBox(height: AppDesign.spacingXxl),
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -175,195 +290,200 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   }) {
     final rank = entry['rank'] ?? 0;
     final color = _getRankColor(rank);
-    final name = entry['displayName'] ?? 'Unknown';
-    final score = entry['highestScore'] ?? 0;
+    final name = entry['name'] ?? 'Unknown';
+    final score = entry['score'] ?? 0;
 
-    return Column(
-      children: [
-        // Avatar
-        Container(
-          width: 60,
-          height: 60,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
-            border: Border.all(color: color, width: 3),
-            boxShadow: [
-              BoxShadow(
-                color: color.withOpacity(0.3),
-                blurRadius: 10,
-                offset: const Offset(0, 5),
-              ),
-            ],
-          ),
-          child: Center(
-            child: Text(
-              name.isNotEmpty ? name[0].toUpperCase() : '?',
-              style: GoogleFonts.poppins(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: color,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-
-        // Name (shortened)
-        SizedBox(
-          width: 80,
-          child: Text(
-            name.split(' ').first,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.poppins(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: Colors.white,
-            ),
-          ),
-        ),
-        const SizedBox(height: 4),
-
-        // Score
-        Text(
-          '$score',
-          style: GoogleFonts.poppins(
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
-        ),
-        const SizedBox(height: 8),
-
-        // Podium
-        Container(
-          width: 80,
-          height: height,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(10),
-              topRight: Radius.circular(10),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.2),
-                blurRadius: 10,
-                offset: const Offset(0, 5),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(_getRankIcon(rank), color: Colors.white, size: 32),
-              const SizedBox(height: 4),
-              Text(
-                '#$rank',
-                style: GoogleFonts.poppins(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildLeaderboardCard(Map<String, dynamic> entry) {
-    final rank = entry['rank'] ?? 0;
-    final name = entry['displayName'] ?? 'Unknown';
-    final score = entry['highestScore'] ?? 0;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
+    return Expanded(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          // Rank Circle
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.1),
-              shape: BoxShape.circle,
-            ),
-            child: Center(
-              child: Text(
-                '#$rank',
-                style: GoogleFonts.poppins(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.primary,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 16),
-
           // Avatar
           Container(
-            width: 45,
-            height: 45,
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.1),
+              color: color,
               shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: color.withOpacity(0.3),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
             child: Center(
               child: Text(
                 name.isNotEmpty ? name[0].toUpperCase() : '?',
-                style: GoogleFonts.poppins(
-                  fontSize: 20,
+                style: AppDesign.label.copyWith(
+                  color: Colors.white,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.primary,
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(height: AppDesign.spacingSm),
 
           // Name
-          Expanded(
+          SizedBox(
+            width: 80,
             child: Text(
-              name,
-              style: GoogleFonts.poppins(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: AppColors.darkText,
+              name.split(' ').first,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppDesign.bodySmall.copyWith(
+                color: AppDesign.textWhite,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
+          const SizedBox(height: AppDesign.spacingSm),
 
-          // Score Badge
+          // Score
+          Text(
+            '$score pts',
+            textAlign: TextAlign.center,
+            style: AppDesign.bodySmall.copyWith(color: AppDesign.textGrey),
+          ),
+          const SizedBox(height: AppDesign.spacingSm),
+
+          // Podium
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            width: double.infinity,
+            height: height,
             decoration: BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.circular(20),
+              color: color,
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(8),
+                topRight: Radius.circular(8),
+              ),
+              boxShadow: [...AppDesign.shadowMd],
             ),
-            child: Text(
-              '$score',
-              style: GoogleFonts.poppins(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(_getRankIcon(rank), color: Colors.white, size: 28),
+                const SizedBox(height: AppDesign.spacingSm),
+                Text(
+                  '#$rank',
+                  style: AppDesign.heading3.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLeaderboardRow(
+    Map<String, dynamic> entry, {
+    required bool isLast,
+  }) {
+    final rank = entry['rank'] ?? 0;
+    final name = entry['name'] ?? 'Unknown';
+    final score = entry['score'] ?? 0;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppDesign.bgSecondary,
+        border: Border(
+          bottom: BorderSide(
+            color: isLast
+                ? Colors.transparent
+                : AppDesign.accentCyan.withOpacity(0.2),
+            width: 1,
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          // Rank with medal/star icon
+          SizedBox(
+            width: 50,
+            child: Row(
+              children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: AppDesign.accentCyan.withOpacity(0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: Text(
+                      '#$rank',
+                      style: AppDesign.bodySmall.copyWith(
+                        color: AppDesign.accentCyan,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+
+          // Player Name
+          Expanded(
+            child: Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: AppDesign.accentCyan.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Center(
+                    child: Text(
+                      name.isNotEmpty ? name[0].toUpperCase() : '?',
+                      style: AppDesign.label.copyWith(
+                        color: AppDesign.accentCyan,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    name,
+                    style: AppDesign.bodySmall,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Score
+          SizedBox(
+            width: 80,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: AppDesign.accentCyan.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Text(
+                  '$score',
+                  style: AppDesign.bodySmall.copyWith(
+                    color: AppDesign.accentCyan,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
             ),
           ),

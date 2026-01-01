@@ -31,12 +31,14 @@ class Validators {
   /// Returns null if email is valid, otherwise returns error description
   static String? getEmailError(String email) {
     if (email.isEmpty) return 'Email cannot be empty';
-    if (email.trim() != email)
+    if (email.trim() != email) {
       return 'Email cannot have leading/trailing spaces';
+    }
     if (email.contains(' ')) return 'Email cannot contain spaces';
     if (!email.contains('@')) return 'Email must contain @';
-    if (email.startsWith('@') || email.endsWith('@'))
+    if (email.startsWith('@') || email.endsWith('@')) {
       return 'Email format is invalid';
+    }
     if (!_emailRegex.hasMatch(email)) {
       return 'Please enter a valid email address (e.g., user@example.com)';
     }

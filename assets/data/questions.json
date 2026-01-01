@@ -1,0 +1,142 @@
+[
+  {
+    "id": "q1",
+    "question": "What is Flutter?",
+    "options": ["A Python library", "A Google UI framework for cross-platform apps", "A database system", "A web server"],
+    "correctAnswerIndex": 1,
+    "category": "Flutter"
+  },
+  {
+    "id": "q2",
+    "question": "Which widget is a stateless widget in Flutter?",
+    "options": ["StatefulWidget", "MaterialApp", "Consumer", "FutureBuilder"],
+    "correctAnswerIndex": 1,
+    "category": "Flutter"
+  },
+  {
+    "id": "q3",
+    "question": "What does 'Hot Reload' do in Flutter?",
+    "options": ["Restarts the entire app", "Reloads code changes without losing state", "Clears the database", "Rebuilds the Android app"],
+    "correctAnswerIndex": 1,
+    "category": "Flutter"
+  },
+  {
+    "id": "q4",
+    "question": "Which package is used for dependency injection in Flutter?",
+    "options": ["GetIt", "Provider", "BLoC", "Riverpod"],
+    "correctAnswerIndex": 0,
+    "category": "Flutter"
+  },
+  {
+    "id": "q5",
+    "question": "What is Hive used for?",
+    "options": ["HTTP requests", "Local persistent storage", "State management", "Animation"],
+    "correctAnswerIndex": 1,
+    "category": "Flutter"
+  },
+  {
+    "id": "q6",
+    "question": "Which language is used to build Flutter apps?",
+    "options": ["Kotlin", "Swift", "Dart", "Rust"],
+    "correctAnswerIndex": 2,
+    "category": "Flutter"
+  },
+  {
+    "id": "q7",
+    "question": "What does a BuildContext represent in Flutter?",
+    "options": ["A database connection", "A reference to the location of a widget in the tree", "A network request", "A file system path"],
+    "correctAnswerIndex": 1,
+    "category": "Flutter"
+  },
+  {
+    "id": "q8",
+    "question": "How can you build Flutter apps for Windows?",
+    "options": ["Use Xcode", "Use Android Studio only", "Use CMake and Visual Studio", "Impossible on Windows"],
+    "correctAnswerIndex": 2,
+    "category": "Flutter"
+  },
+  {
+    "id": "q9",
+    "question": "What is the purpose of pubspec.yaml?",
+    "options": ["Configure database", "Define app dependencies and metadata", "Store user data", "Create UI layouts"],
+    "correctAnswerIndex": 1,
+    "category": "Flutter"
+  },
+  {
+    "id": "q10",
+    "question": "Which widget is used to create a list in Flutter?",
+    "options": ["GridView", "ListView", "Column", "Stack"],
+    "correctAnswerIndex": 1,
+    "category": "Flutter"
+  },
+  {
+    "id": "q11",
+    "question": "What is OOP?",
+    "options": ["Object-Oriented Programming", "Object-Output Protocol", "Online Operating Program", "Object-Order Process"],
+    "correctAnswerIndex": 0,
+    "category": "OOP"
+  },
+  {
+    "id": "q12",
+    "question": "Which of these is a pillar of OOP?",
+    "options": ["Randomization", "Encapsulation", "Compilation", "Optimization"],
+    "correctAnswerIndex": 1,
+    "category": "OOP"
+  },
+  {
+    "id": "q13",
+    "question": "What is inheritance in OOP?",
+    "options": ["Hiding data", "A class inheriting properties from another class", "Combining multiple classes", "Creating objects from classes"],
+    "correctAnswerIndex": 1,
+    "category": "OOP"
+  },
+  {
+    "id": "q14",
+    "question": "What is polymorphism?",
+    "options": ["Many forms", "One form", "No forms", "Abstract form"],
+    "correctAnswerIndex": 0,
+    "category": "OOP"
+  },
+  {
+    "id": "q15",
+    "question": "What is encapsulation?",
+    "options": ["Creating objects", "Bundling data and methods, hiding internal details", "Copying classes", "Writing comments"],
+    "correctAnswerIndex": 1,
+    "category": "OOP"
+  },
+  {
+    "id": "q16",
+    "question": "What is abstraction in OOP?",
+    "options": ["Creating many classes", "Showing only essential features, hiding details", "Using inheritance", "Making code shorter"],
+    "correctAnswerIndex": 1,
+    "category": "OOP"
+  },
+  {
+    "id": "q17",
+    "question": "What is a constructor?",
+    "options": ["A method that deletes objects", "A method that initializes an object", "A method that copies objects", "A variable that stores data"],
+    "correctAnswerIndex": 1,
+    "category": "OOP"
+  },
+  {
+    "id": "q18",
+    "question": "What is a class in OOP?",
+    "options": ["A collection of objects", "A blueprint for creating objects", "A function", "A variable"],
+    "correctAnswerIndex": 1,
+    "category": "OOP"
+  },
+  {
+    "id": "q19",
+    "question": "What is an object in OOP?",
+    "options": ["A blueprint", "An instance of a class", "A method", "A variable type"],
+    "correctAnswerIndex": 1,
+    "category": "OOP"
+  },
+  {
+    "id": "q20",
+    "question": "Which concept allows a child class to override a parent method?",
+    "options": ["Encapsulation", "Abstraction", "Polymorphism (Method Overriding)", "Inheritance"],
+    "correctAnswerIndex": 2,
+    "category": "OOP"
+  }
+]
